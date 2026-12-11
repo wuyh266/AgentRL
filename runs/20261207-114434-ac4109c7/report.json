@@ -1,0 +1,99 @@
+{
+  "orders": {
+    "未收款取消": {
+      "draft_id": "order_01M979MX7QKJR7T8PVDB9FQMCW",
+      "order_id": "order_01M979MX7QKJR7T8PVDB9FQMCW",
+      "payment_collection_id": "pay_col_01M979MXM77M7S0QHRMW785MFF"
+    },
+    "已收款取消": {
+      "draft_id": "order_01M979MXQRC6K8B9EEG93931DR",
+      "order_id": "order_01M979MXQRC6K8B9EEG93931DR",
+      "payment_collection_id": "pay_col_01M979MY0674JQ9BBY292F015K"
+    }
+  },
+  "cases": [
+    {
+      "case": "已收款取消",
+      "order_id": "order_01M979MXQRC6K8B9EEG93931DR",
+      "before": {
+        "status": "pending",
+        "payment_status": "captured",
+        "fulfillment_status": "not_fulfilled",
+        "refund_count": 0
+      },
+      "http_status": 200,
+      "medusa_message": "",
+      "medusa": {
+        "action_ok": true,
+        "status": "canceled",
+        "payment_status": "refunded",
+        "fulfillment_status": "not_fulfilled",
+        "refund_count": 1
+      },
+      "virtual": {
+        "action_ok": true,
+        "status": "canceled",
+        "payment_status": "refunded",
+        "fulfillment_status": "not_fulfilled",
+        "refund_count": 1
+      },
+      "differences": {}
+    },
+    {
+      "case": "未收款取消",
+      "order_id": "order_01M979MX7QKJR7T8PVDB9FQMCW",
+      "before": {
+        "status": "pending",
+        "payment_status": "not_paid",
+        "fulfillment_status": "not_fulfilled",
+        "refund_count": 0
+      },
+      "http_status": 200,
+      "medusa_message": "",
+      "medusa": {
+        "action_ok": true,
+        "status": "canceled",
+        "payment_status": "canceled",
+        "fulfillment_status": "not_fulfilled",
+        "refund_count": 0
+      },
+      "virtual": {
+        "action_ok": true,
+        "status": "canceled",
+        "payment_status": "canceled",
+        "fulfillment_status": "not_fulfilled",
+        "refund_count": 0
+      },
+      "differences": {}
+    },
+    {
+      "case": "重复取消",
+      "order_id": "order_01M979MX7QKJR7T8PVDB9FQMCW",
+      "before": {
+        "status": "canceled",
+        "payment_status": "canceled",
+        "fulfillment_status": "not_fulfilled",
+        "refund_count": 0
+      },
+      "http_status": 400,
+      "medusa_message": "Order with id order_01M979MX7QKJR7T8PVDB9FQMCW has been canceled.",
+      "medusa": {
+        "action_ok": false,
+        "status": "canceled",
+        "payment_status": "canceled",
+        "fulfillment_status": "not_fulfilled",
+        "refund_count": 0
+      },
+      "virtual": {
+        "action_ok": false,
+        "status": "canceled",
+        "payment_status": "canceled",
+        "fulfillment_status": "not_fulfilled",
+        "refund_count": 0
+      },
+      "differences": {}
+    }
+  ],
+  "template_order_id": "order_01M958J3SD75RW4MW2NW3Y7SJD",
+  "started_at": "2026-12-07T11:44:34.769384+08:00"
+}

@@ -1,0 +1,15 @@
+{
+  "order_id": "order_01M958J3SD75RW4MW2NW3Y7SJD",
+  "before": {
+    "status": "pending",
+    "payment_status": "captured",
+    "fulfillment_status": "not_fulfilled",
+    "refund_count": 0
+  },
+  "after": {
+    "status": "canceled",
+    "payment_status": "refunded",
+    "fulfillment_status": "not_fulfilled",
+    "refund_count": 1
+  }
+}

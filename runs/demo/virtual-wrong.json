@@ -1,0 +1,89 @@
+{
+  "task_id": "collect-then-cancel",
+  "variant": null,
+  "steps": [
+    {
+      "index": 0,
+      "action": "query",
+      "before": {
+        "fulfillment_status": "not_fulfilled",
+        "payment_status": "not_paid",
+        "refund_count": 0,
+        "status": "pending"
+      },
+      "after": {
+        "fulfillment_status": "not_fulfilled",
+        "payment_status": "not_paid",
+        "refund_count": 0,
+        "status": "pending"
+      },
+      "accepted": true,
+      "evidence": "inferred",
+      "note": "推断"
+    },
+    {
+      "index": 1,
+      "action": "cancel",
+      "before": {
+        "fulfillment_status": "not_fulfilled",
+        "payment_status": "not_paid",
+        "refund_count": 0,
+        "status": "pending"
+      },
+      "after": {
+        "fulfillment_status": "not_fulfilled",
+        "payment_status": "canceled",
+        "refund_count": 0,
+        "status": "canceled"
+      },
+      "accepted": true,
+      "evidence": "observed",
+      "note": "未收款取消：支付变为 canceled，不产生退款"
+    },
+    {
+      "index": 2,
+      "action": "cancel",
+      "before": {
+        "fulfillment_status": "not_fulfilled",
+        "payment_status": "canceled",
+        "refund_count": 0,
+        "status": "canceled"
+      },
+      "after": {
+        "fulfillment_status": "not_fulfilled",
+        "payment_status": "canceled",
+        "refund_count": 0,
+        "status": "canceled"
+      },
+      "accepted": false,
+      "evidence": "observed",
+      "note": "重复取消被拒绝，状态不变"
+    },
+    {
+      "index": 3,
+      "action": "cancel",
+      "before": {
+        "fulfillment_status": "not_fulfilled",
+        "payment_status": "canceled",
+        "refund_count": 0,
+        "status": "canceled"
+      },
+      "after": {
+        "fulfillment_status": "not_fulfilled",
+        "payment_status": "canceled",
+        "refund_count": 0,
+        "status": "canceled"
+      },
+      "accepted": false,
+      "evidence": "observed",
+      "note": "重复取消被拒绝，状态不变"
+    }
+  ],
+  "success": false,
+  "done": true,
+  "episode_id": "cli",
+  "seed": 96100,
+  "policy": "scripted",
+  "error": null,
+  "difficulty": null
+}

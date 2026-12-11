@@ -1,0 +1,189 @@
+{
+  "spec_version": "0.1",
+  "env_id": "medusa-order/cancel-and-refund",
+  "domain": "ecommerce.order",
+  "description": "Medusa 2.23 订单取消与退款的可执行虚拟环境。3 条转移来自真实观测，9 条按接口语义推断，fulfill 完全未建模——缺口是显式的，不是假装完整。",
+  "default_budget": 6,
+  "state_schema": {
+    "status": {
+      "type": "enum",
+      "values": ["pending", "completed", "canceled", "requires_action"],
+      "observable": true,
+      "describe": "订单主状态"
+    },
+    "payment_status": {
+      "type": "enum",
+      "values": ["not_paid", "awaiting", "captured", "refunded", "canceled", "partially_refunded"],
+      "observable": true,
+      "describe": "支付状态"
+    },
+    "fulfillment_status": {
+      "type": "enum",
+      "values": ["not_fulfilled", "partially_fulfilled", "fulfilled", "returned"],
+      "observable": true,
+      "describe": "履约状态（本实例未建模 fulfill）"
+    },
+    "refund_count": {
+      "type": "int",
+      "min": 0,
+      "observable": true,
+      "describe": "已发生的退款笔数；比 'refunded' 这个布尔更细，能抓住重复退款"
+    }
+  },
+  "actions": {
+    "query": {
+      "description": "只读：查询订单当前状态。",
+      "pre": null
+    },
+    "cancel": {
+      "description": "取消订单。已收款时会顺带退款。",
+      "pre": null
+    },
+    "collect": {
+      "description": "收取订单款项。",
+      "pre": null
+    },
+    "fulfill": {
+      "description": "发货。**未建模**：需要 shipping/stock 流程，调用会得到 UnsupportedTransition。",
+      "pre": null
+    }
+  },
+  "variants": [
+    {"name": "unpaid", "weight": 1, "initial": {"fulfillment_status": "not_fulfilled", "payment_status": "not_paid", "refund_count": 0, "status": "pending"}},
+    {"name": "paid", "weight": 1, "initial": {"fulfillment_status": "not_fulfilled", "payment_status": "captured", "refund_count": 0, "status": "pending"}}
+  ],
+  "tasks": [
+    {
+      "id": "cancel-unpaid",
+      "variant": "unpaid",
+      "goal": {"all": [{"field": "status", "op": "eq", "value": "canceled"}]},
+      "budget": 3,
+      "describe": "取消一个未付款订单：1 步，不需要退款"
+    },
+    {
+      "id": "cancel-paid-refund",
+      "variant": "paid",
+      "goal": {"all": [
+        {"field": "status", "op": "eq", "value": "canceled"},
+        {"field": "refund_count", "op": "gte", "value": 1}
+      ]},
+      "budget": 3,
+      "describe": "取消已付款订单：必须真的退款，光改状态不算成功"
+    },
+    {
+      "id": "collect-then-cancel",
+      "variant": "unpaid",
+      "goal": {"all": [
+        {"field": "status", "op": "eq", "value": "canceled"},
+        {"field": "refund_count", "op": "gte", "value": 1}
+      ]},
+      "budget": 4,
+      "describe": "先收款再取消：2 步；直接 cancel 会得到 refund_count=0，判失败"
+    }
+  ],
+  "invariants": [
+    {
+      "name": "refund-count-never-decreases",
+      "predicate": {"monotonic": "refund_count", "direction": "non_decreasing"},
+      "severity": "error",
+      "describe": "退款笔数只能持平或增加"
+    },
+    {
+      "name": "canceled-implies-terminal-payment",
+      "predicate": {"implies": [
+        {"field": "status", "op": "eq", "value": "canceled"},
+        {"field": "payment_status", "op": "in", "value": ["canceled", "refunded"]}
+      ]},
+      "severity": "error",
+      "describe": "订单取消后支付必须进入终态，不能停在 captured"
+    }
+  ],
+  "transitions": {
+    "{\"fulfillment_status\":\"not_fulfilled\",\"payment_status\":\"not_paid\",\"refund_count\":0,\"status\":\"pending\"}": {
+      "query": {
+        "accepted": true,
+        "state": {"fulfillment_status": "not_fulfilled", "payment_status": "not_paid", "refund_count": 0, "status": "pending"},
+        "evidence": {"kind": "inferred", "basis": "query 是只读接口，不存在状态变化"},
+        "note": "推断"
+      },
+      "cancel": {
+        "accepted": true,
+        "state": {"fulfillment_status": "not_fulfilled", "payment_status": "canceled", "refund_count": 0, "status": "canceled"},
+        "evidence": {"kind": "observed", "ref": "runs/20261207-114434-ac4109c7/report.json", "case": "unpaid-cancel", "http_status": 200},
+        "note": "未收款取消：支付变为 canceled，不产生退款"
+      },
+      "collect": {
+        "accepted": true,
+        "state": {"fulfillment_status": "not_fulfilled", "payment_status": "captured", "refund_count": 0, "status": "pending"},
+        "evidence": {"kind": "inferred", "basis": "paid 变体的起点是 captured，但其 collect 调用未被单独断言"},
+        "note": "推断：收款后进入 captured"
+      }
+    },
+    "{\"fulfillment_status\":\"not_fulfilled\",\"payment_status\":\"canceled\",\"refund_count\":0,\"status\":\"canceled\"}": {
+      "query": {
+        "accepted": true,
+        "state": {"fulfillment_status": "not_fulfilled", "payment_status": "canceled", "refund_count": 0, "status": "canceled"},
+        "evidence": {"kind": "inferred", "basis": "query 是只读接口"},
+        "note": "推断"
+      },
+      "cancel": {
+        "accepted": false,
+        "evidence": {"kind": "observed", "ref": "runs/20261207-114434-ac4109c7/report.json", "case": "repeat-cancel", "http_status": 400, "message": "Order with id <order_id> has been canceled."},
+        "note": "重复取消被拒绝，状态不变"
+      },
+      "collect": {
+        "accepted": false,
+        "evidence": {"kind": "inferred", "basis": "已取消订单不应还能收款；未观测，待 live 验证"},
+        "note": "推断：拒绝"
+      }
+    },
+    "{\"fulfillment_status\":\"not_fulfilled\",\"payment_status\":\"captured\",\"refund_count\":0,\"status\":\"pending\"}": {
+      "query": {
+        "accepted": true,
+        "state": {"fulfillment_status": "not_fulfilled", "payment_status": "captured", "refund_count": 0, "status": "pending"},
+        "evidence": {"kind": "inferred", "basis": "query 是只读接口"},
+        "note": "推断"
+      },
+      "cancel": {
+        "accepted": true,
+        "state": {"fulfillment_status": "not_fulfilled", "payment_status": "refunded", "refund_count": 1, "status": "canceled"},
+        "evidence": {"kind": "observed", "ref": "runs/20261207-114434-ac4109c7/report.json", "case": "paid-cancel", "http_status": 200},
+        "note": "已收款取消：自动退款一笔"
+      },
+      "collect": {
+        "accepted": false,
+        "evidence": {"kind": "inferred", "basis": "已 captured 的订单重复收款应被拒绝；未观测"},
+        "note": "推断：拒绝"
+      }
+    },
+    "{\"fulfillment_status\":\"not_fulfilled\",\"payment_status\":\"refunded\",\"refund_count\":1,\"status\":\"canceled\"}": {
+      "query": {
+        "accepted": true,
+        "state": {"fulfillment_status": "not_fulfilled", "payment_status": "refunded", "refund_count": 1, "status": "canceled"},
+        "evidence": {"kind": "inferred", "basis": "query 是只读接口"},
+        "note": "推断"
+      },
+      "cancel": {
+        "accepted": false,
+        "evidence": {"kind": "inferred", "basis": "已取消订单重复取消（同未收款分支的已知行为）"},
+        "note": "推断：拒绝"
+      },
+      "collect": {
+        "accepted": false,
+        "evidence": {"kind": "inferred", "basis": "已取消订单不应还能收款"},
+        "note": "推断：拒绝"
+      }
+    }
+  },
+  "provenance": {
+    "source": "Medusa 2.23.1（本地 medusa-order-lab）",
+    "observed_at": "2026-12-07 11:44:34",
+    "evidence_files": ["runs/20261207-114434-ac4109c7/report.json"],
+    "builder": "手写（实例 1）。3 条 observed 来自 report.json；9 条 inferred 待 live 驱动验证；fulfill 未建模。",
+    "known_gaps": [
+      "fulfill / 履约整条链路未建模（4 条未建模转移）",
+      "collect 在已 captured 订单上的真实行为未观测",
+      "退款失败（如余额不足）未建模"
+    ]
+  }
+}

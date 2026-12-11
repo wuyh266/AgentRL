@@ -1,0 +1,39 @@
+# ---- Python ----
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# ---- 运行时产物 ----
+.agentrl/
+logs/
+*.log
+
+# ---- 推导出的中间文件 ----
+_proposal.txt
+_proposal_raw.txt
+
+# ---- Node / Medusa（medusa-order-lab 自带 .gitignore，这里兜底） ----
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+.turbo/
+**/.turbo/
+.medusa/
+**/.medusa/
+dist/
+build/
+*.tsbuildinfo
+
+# ---- 本地配置与密钥：绝不能提交 ----
+**/.env
+**/.env.local
+**/.env.*.local
+*.pem
+*.key
+
+# ---- 系统垃圾 ----
+.DS_Store
+Thumbs.db

@@ -1,0 +1,5 @@
+[
+  {"id": "unpaid-collect-query-cancel", "variant": "unpaid", "sequence": ["query", "collect", "query", "cancel", "cancel", "query"]},
+  {"id": "paid-query-cancel-repeat", "variant": "paid", "sequence": ["query", "cancel", "query", "cancel"]},
+  {"id": "fulfilled-cancel-query-repeat", "variant": "fulfilled", "sequence": ["query", "cancel", "query", "cancel", "query"]}
+]

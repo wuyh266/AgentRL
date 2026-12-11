@@ -1,0 +1,32 @@
+{
+  "task_id": "cancel-paid-refund",
+  "variant": null,
+  "steps": [
+    {
+      "index": 0,
+      "action": "cancel",
+      "before": {
+        "fulfillment_status": "not_fulfilled",
+        "payment_status": "captured",
+        "refund_count": 0,
+        "status": "pending"
+      },
+      "after": {
+        "fulfillment_status": "not_fulfilled",
+        "payment_status": "refunded",
+        "refund_count": 1,
+        "status": "canceled"
+      },
+      "accepted": true,
+      "evidence": "observed",
+      "note": "已收款取消：自动退款一笔"
+    }
+  ],
+  "success": true,
+  "done": true,
+  "episode_id": "cli",
+  "seed": 96100,
+  "policy": "scripted",
+  "error": null,
+  "difficulty": null
+}

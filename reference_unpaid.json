@@ -1,0 +1,15 @@
+{
+  "order_id": "order_01M95A0GCG33RTHBE7G144XSWV",
+  "before": {
+    "status": "pending",
+    "payment_status": "not_paid",
+    "fulfillment_status": "not_fulfilled",
+    "refund_count": 0
+  },
+  "after": {
+    "status": "canceled",
+    "payment_status": "canceled",
+    "fulfillment_status": "not_fulfilled",
+    "refund_count": 0
+  }
+}
